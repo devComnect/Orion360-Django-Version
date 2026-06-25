@@ -1,0 +1,21 @@
+<div class="card">
+  <div class="card-title">
+    <i data-lucide="{{ icon|default:'list' }}" style="width:13px;height:13px;"></i>
+    {{ title }}
+  </div>
+  <div class="ranking-list">
+    {% for item in items %}
+      <div class="ranking-item">
+        <div class="ranking-left">
+          <span class="ranking-pos">{{ forloop.counter }}</span>
+          <span class="ranking-label">{{ item.label }}</span>
+        </div>
+        <span class="ranking-value">{{ item.value }}</span>
+      </div>
+    {% empty %}
+      <p style="color: var(--text-muted); font-size: 13px; padding: 16px 0; text-align: center;">
+        Nenhum dado encontrado
+      </p>
+    {% endfor %}
+  </div>
+</div>

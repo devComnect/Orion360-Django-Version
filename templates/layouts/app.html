@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load orion_tags %}
+
+{% block body %}
+<div class="app-shell" x-data="{ sidebarOpen: true }">
+  {% include "components/sidebar.html" %}
+  <div class="main-content">
+    {% include "components/topbar.html" %}
+    <main class="page-body">
+      {% block page_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  lucide.createIcons();
+</script>
+{% block page_js %}{% endblock %}
+{% endblock %}

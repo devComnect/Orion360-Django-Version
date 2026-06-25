@@ -1,0 +1,28 @@
+<div class="card kpi-card">
+  <div class="card-title">
+    <i data-lucide="{{ icon }}" style="width:13px;height:13px;"></i>
+    {{ title }}
+    {% if delta %}
+      <span class="kpi-delta {{ delta_direction }}" style="margin-left:auto;">
+        {{ delta }}
+      </span>
+    {% endif %}
+  </div>
+  {% if main_value %}
+    <div class="kpi-main">
+      <div class="kpi-value">{{ main_value }}</div>
+    </div>
+  {% endif %}
+  {% if sub_items %}
+    <div class="kpi-subgrid">
+      {% for item in sub_items %}
+        <div class="kpi-subitem">
+          <span class="kpi-sublabel">{{ item.label }}</span>
+          <span class="kpi-subvalue {{ item.style|default:'' }}" {% if item.data_kpi %}data-kpi="{{ item.data_kpi }}"{% endif %}>
+            {{ item.value }}
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>

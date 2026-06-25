@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Monitor — Orion{% endblock %}
+
+{% block body %}
+<div class="monitor-shell" id="monitor-root">
+  {% block monitor_content %}{% endblock %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  lucide.createIcons();
+</script>
+{% block monitor_js %}{% endblock %}
+{% endblock %}

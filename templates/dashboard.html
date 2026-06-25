@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="dashboard()" x-init="initData()" class="space-y-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 relative">
+            <h3 class="text-xs text-gray-500 uppercase tracking-wide">SLA 1 Expirado</h3>
+            <div class="mt-2 text-3xl font-bold text-red-500" x-text="sla ? sla.sla1_expirado : '...'"></div>
+            <p class="text-xs text-red-400 mt-1" x-show="sla && sla.codigos_sla1_expirado.length" x-text="sla.codigos_sla1_expirado.join(', ')"></p>
+            <div x-show="erro" class="absolute bottom-2 right-2 text-xs text-red-500">Erro na API</div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 relative">
+            <h3 class="text-xs text-gray-500 uppercase tracking-wide">SLA 2 Expirado</h3>
+            <div class="mt-2 text-3xl font-bold text-red-500" x-text="sla ? sla.sla2_expirado : '...'"></div>
+            <p class="text-xs text-red-400 mt-1" x-show="sla && sla.codigos_sla2_expirado.length" x-text="sla.codigos_sla2_expirado.join(', ')"></p>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 relative">
+            <h3 class="text-xs text-gray-500 uppercase tracking-wide">SLA Urgente (1 / 2)</h3>
+            <div class="mt-2 text-3xl font-bold text-orange-500">
+                <span x-text="sla ? sla.sla1_urgente : '...'"></span> / 
+                <span x-text="sla ? sla.sla2_urgente : '...'"></span>
+            </div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 relative">
+            <h3 class="text-xs text-gray-500 uppercase tracking-wide">Total Fila Suporte</h3>
+            <div class="mt-2 text-3xl font-bold text-white" x-text="totalFila"></div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+            <h3 class="text-xs text-gray-500 uppercase tracking-wide mb-4">Abertos vs Resolvidos</h3>
+            <div class="h-64 relative">
+                <canvas x-ref="chartAbertosResolvidos"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+            <h3 class="text-xs text-gray-500 uppercase tracking-wide mb-4">Chamados por Grupo</h3>
+            <div class="h-64 relative">
+                <canvas x-ref="chartGrupos"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('dashboard', () => ({
+        sla: null,
+        totalFila: '...',
+        erro: false,
+
+        async initData() {
+            Chart.defaults.color = '#9ca3af';
+            Chart.defaults.borderColor = '#1f2937';
+            
+            await Promise.all([
+                this.fetchSLA(),
+                this.fetchTotalFila(),
+                this.renderAbertosResolvidos(),
+                this.renderGrupos()
+            ]);
+        },
+
+        async fetchSLA() {
+            try {
+                const res = await fetch('/api/dashboard/sla/suporte/');
+                if (!res.ok) throw new Error();
+                this.sla = await res.json();
+            } catch (e) {
+                this.erro = true;
+            }
+        },
+
+        async fetchTotalFila() {
+            try {
+                const res = await fetch('/api/dashboard/chamados/total-fila/');
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                this.totalFila = data.total || 0;
+            } catch (e) {
+                this.totalFila = 'Erro';
+            }
+        },
+
+        async renderAbertosResolvidos() {
+            try {
+                const res = await fetch('/api/dashboard/chamados/abertos-vs-resolvidos/');
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                new Chart(this.$refs.chartAbertosResolvidos, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [
+                            { label: 'Abertos', data: data.abertos, borderColor: '#ef4444', backgroundColor: 'transparent' },
+                            { label: 'Resolvidos', data: data.resolvidos, borderColor: '#10b981', backgroundColor: 'transparent' }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            } catch (e) {
+                console.error('Erro Chart Abertos/Resolvidos', e);
+            }
+        },
+
+        async renderGrupos() {
+            try {
+                const res = await fetch('/api/dashboard/chamados/por-grupo/');
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+
+                new Chart(this.$refs.chartGrupos, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Chamados',
+                            data: data.valores,
+                            backgroundColor: '#6366f1',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            } catch (e) {
+                console.error('Erro Chart Grupos', e);
+            }
+        }
+    }));
+});
+</script>
+{% endblock %}

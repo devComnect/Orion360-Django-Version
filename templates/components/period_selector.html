@@ -1,0 +1,27 @@
+{% load orion_tags %}
+<div class="period-bar"
+     x-data="periodSelector('{{ default_range|default:'30' }}')"
+     x-init="init()">
+
+  {% for days, label in period_shortcuts %}
+    <button class="period-btn"
+            :class="{ active: activeDays === '{{ days }}' }"
+            @click="setDays('{{ days }}')">
+      {{ label }}
+    </button>
+  {% endfor %}
+
+  <div class="period-divider"></div>
+
+  <div class="period-input-wrap">
+    <span class="period-input-icon">
+      <i data-lucide="calendar" style="width:14px;height:14px;"></i>
+    </span>
+    <input type="text"
+           class="period-input"
+           id="period-flatpickr"
+           placeholder="Selecionar intervalo"
+           x-ref="datepicker"
+           readonly>
+  </div>
+</div>

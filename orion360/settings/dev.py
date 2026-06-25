@@ -1,6 +1,10 @@
 from .base import *
+from decouple import config, Csv
 
 DEBUG = True
+
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost', cast=Csv())
+
 
 DATABASES = {
     'default': {

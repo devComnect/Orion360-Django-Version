@@ -1,0 +1,90 @@
+{% extends "layouts/app.html" %}
+{% load orion_tags %}
+
+{% block title %}Operações — Orion{% endblock %}
+
+{% block topbar_title %}Operações{% endblock %}
+
+{% block topbar_actions %}
+  {% period_selector default_range="30" %}
+{% endblock %}
+
+{% block page_content %}
+<div class="page-grid">
+
+  <div class="col-span-4" id="card-top-clientes">
+    {% ranking_list items=None title="Top 5 Clientes" icon="building-2" %}
+  </div>
+
+  <div class="col-span-4" id="card-top-status">
+    {% ranking_list items=None title="Top 5 Status" icon="file-text" %}
+  </div>
+
+  <div class="col-span-4" id="card-top-grupos">
+    {% ranking_list items=None title="Top 5 Grupos" icon="users" %}
+  </div>
+
+  <div class="col-span-4" id="card-top-tipo-ocorrencia">
+    {% ranking_list items=None title="Top 5 Tipo Ocorrência" icon="send" %}
+  </div>
+
+  <div class="col-span-4" id="card-top-categoria">
+    {% ranking_list items=None title="Top 5 Categorias" icon="layers" %}
+  </div>
+
+  <div class="col-span-4" id="card-top-sub-categoria">
+    {% ranking_list items=None title="Top 5 Sub-Categorias" icon="git-branch" %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+function renderRankingCard(containerId, items, emptyMessage) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const list = container.querySelector('.ranking-list');
+  if (!list) return;
+
+  if (!items || items.length === 0) {
+    list.innerHTML = `<p style="color: var(--text-muted); font-size: 13px; padding: 16px 0; text-align: center;">${emptyMessage}</p>`;
+    return;
+  }
+
+  list.innerHTML = items.map((item, idx) => {
+    const label = item.cliente ?? item.status ?? item.grupo ?? item.tipo ?? item.categoria ?? item.sub_categoria ?? '--';
+    const value = item.total ?? 0;
+    return `
+      <div class="ranking-item">
+        <div class="ranking-left">
+          <span class="ranking-pos">${idx + 1}</span>
+          <span class="ranking-label">${label}</span>
+        </div>
+        <span class="ranking-value">${value}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadOperacoes(params) {
+  try {
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`/api/operacoes/data/?${qs}`);
+    const data = await res.json();
+
+    renderRankingCard('card-top-clientes',        data.top_clientes,        'Nenhum cliente encontrado');
+    renderRankingCard('card-top-status',          data.top_status,          'Nenhum status encontrado');
+    renderRankingCard('card-top-grupos',          data.top_grupos,          'Nenhum grupo encontrado');
+    renderRankingCard('card-top-tipo-ocorrencia', data.top_tipo_ocorrencia, 'Nenhuma ocorrência encontrada');
+    renderRankingCard('card-top-categoria',       data.top_categoria,       'Nenhuma categoria encontrada');
+    renderRankingCard('card-top-sub-categoria',   data.top_sub_categoria,   'Nenhuma subcategoria encontrada');
+  } catch (e) {
+    console.error('Erro ao carregar operações:', e);
+  }
+}
+
+document.addEventListener('orion:period-change', (e) => loadOperacoes(e.detail));
+document.addEventListener('DOMContentLoaded', () => loadOperacoes({ days: 30 }));
+</script>
+{% endblock %}

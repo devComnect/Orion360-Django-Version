@@ -1,0 +1,224 @@
+{% extends "layouts/app.html" %}
+{% load orion_tags %}
+
+{% block title %}Insights — Orion{% endblock %}
+
+{% block topbar_title %}Insights{% endblock %}
+
+{% block topbar_actions %}
+  {% period_selector default_range="30" %}
+{% endblock %}
+
+{% block page_content %}
+<div class="page-grid">
+
+  <div class="col-span-2">
+    {% kpi_card title="Chamados" icon="ticket" sub_items=kpi_chamados %}
+  </div>
+
+  <div class="col-span-2">
+    {% kpi_card title="Ligações" icon="phone" sub_items=kpi_ligacoes %}
+  </div>
+
+  <div class="col-span-3">
+    {% kpi_card title="Tempo Médio" icon="clock" sub_items=kpi_tempo %}
+  </div>
+
+  <div class="col-span-3">
+    {% kpi_card title="SLA" icon="shield-check" sub_items=kpi_sla %}
+  </div>
+
+  <div class="col-span-3">
+    {% kpi_card title="Satisfação" icon="smile" sub_items=kpi_satisfacao %}
+  </div>
+
+  <div class="col-span-6">
+    {% chart_card "chart-abertos-resolvidos" "Abertos vs Resolvidos" icon="trending-up" min_height="260px" %}
+  </div>
+
+  <div class="col-span-6">
+    {% chart_card "chart-abertos-status" "Abertos vs Status" icon="layers" min_height="260px" %}
+  </div>
+
+  <div class="col-span-6">
+    {% chart_card "chart-tickets-canal" "Tickets por Canal" icon="git-branch" min_height="260px" %}
+  </div>
+
+  <div class="col-span-6">
+    {% chart_card "chart-tickets-operador" "Tickets por Operador" icon="users" min_height="260px" %}
+  </div>
+
+  <div class="col-span-3">
+    {% chart_card "chart-sla-suporte" "SLA Suporte" icon="shield" subtitle="Atendimento / Resolução" min_height="260px" %}
+  </div>
+
+  <div class="col-span-3">
+    {% chart_card "chart-sla-grupo" "SLA por Grupo" icon="shield" subtitle="Atendimento / Resolução" min_height="260px" %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+const PERIOD_SHORTCUTS = [7, 15, 30, 90, 180];
+
+const orionChartDefaults = {
+  color: '#f0f0ff',
+  borderColor: 'rgba(255,255,255,0.06)',
+  grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+  font: { family: 'Inter', size: 11 },
+};
+
+Chart.defaults.color = orionChartDefaults.color;
+Chart.defaults.font.family = orionChartDefaults.font.family;
+Chart.defaults.font.size = orionChartDefaults.font.size;
+
+function makeLineChart(id, labels, datasets) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return null;
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { boxWidth: 10, padding: 16 } } },
+      scales: {
+        x: { grid: orionChartDefaults.grid, ticks: { maxTicksLimit: 10 } },
+        y: { grid: orionChartDefaults.grid, beginAtZero: true },
+      },
+    },
+  });
+}
+
+function makeBarChart(id, labels, datasets, opts = {}) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return null;
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: opts.horizontal ? 'y' : 'x',
+      plugins: { legend: { labels: { boxWidth: 10, padding: 16 } } },
+      scales: {
+        x: { grid: orionChartDefaults.grid, stacked: opts.stacked || false },
+        y: { grid: orionChartDefaults.grid, stacked: opts.stacked || false, beginAtZero: true },
+      },
+    },
+  });
+}
+
+let charts = {};
+
+async function loadInsights(params) {
+  try {
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`/api/insights/data/?${qs}`);
+    const data = await res.json();
+    renderKpis(data.kpi);
+    renderCharts(data);
+  } catch (e) {
+    console.error('Erro ao carregar insights:', e);
+  }
+}
+
+function renderKpis(kpi) {
+  const c = kpi.chamados;
+  const l = kpi.ligacoes;
+  const t = kpi.tempo;
+  const s = kpi.sla;
+  const sat = kpi.satisfacao;
+
+  document.querySelectorAll('[data-kpi]').forEach(el => {
+    const key = el.dataset.kpi;
+    const map = {
+      'cham-criados': c.criados, 'cham-resolvidos': c.resolvidos,
+      'cham-abertos': c.abertos, 'cham-reabertos': `${c.reabertos} / ${c.reabertos_pct}%`,
+      'cham-fcr': `${c.fcr} / ${c.fcr_pct}%`,
+      'lig-atendidas': l.atendidas, 'lig-efetuadas': l.efetuadas,
+      'lig-perdidas': l.perdidas, 'lig-transferidas': l.transferidas,
+      'tma': t.tma, 'tms': t.tms, 'tmin': t.tmin, 'tmax': t.tmax,
+      'sla-atend-exp': `${s.atendimento_exp}%`, 'sla-atend-comp': `${s.atendimento_comp}%`,
+      'sla-resol-exp': `${s.resolucao_exp}%`, 'sla-resol-comp': `${s.resolucao_comp}%`,
+      'csat-pct': `${sat.csat_pct}%`, 'csat-total': sat.csat_total,
+      'nps': sat.nps, 'ces': sat.ces,
+    };
+    if (key in map) el.textContent = map[key] ?? '--';
+  });
+}
+
+function renderCharts(data) {
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  charts.abertosResolvidos = makeLineChart(
+    'chart-abertos-resolvidos',
+    data.abertos_resolvidos.labels,
+    [
+      {
+        label: 'Chamados Abertos',
+        data: data.abertos_resolvidos.abertos,
+        borderColor: '#f472b6',
+        backgroundColor: 'rgba(244,114,182,0.08)',
+        tension: 0.3,
+        pointRadius: 2,
+        fill: true,
+      },
+      {
+        label: 'Chamados Resolvidos',
+        data: data.abertos_resolvidos.resolvidos,
+        borderColor: '#22c55e',
+        backgroundColor: 'rgba(34,197,94,0.08)',
+        tension: 0.3,
+        pointRadius: 2,
+        fill: true,
+      },
+    ]
+  );
+
+  charts.abertosStatus = makeBarChart(
+    'chart-abertos-status',
+    data.abertos_status.labels,
+    data.abertos_status.datasets,
+    { horizontal: true, stacked: true }
+  );
+
+  charts.ticketsCanal = makeBarChart(
+    'chart-tickets-canal',
+    data.tickets_canal.labels,
+    data.tickets_canal.datasets,
+    { stacked: true }
+  );
+
+  charts.ticketsOperador = makeBarChart(
+    'chart-tickets-operador',
+    data.tickets_operador.labels,
+    [{ label: 'Tickets', data: data.tickets_operador.values, backgroundColor: '#3b82f6' }]
+  );
+
+  charts.slaSuporteAtend = makeBarChart(
+    'chart-sla-suporte',
+    data.sla_suporte.labels,
+    data.sla_suporte.datasets
+  );
+
+  charts.slaGrupo = makeBarChart(
+    'chart-sla-grupo',
+    data.sla_grupo.labels,
+    data.sla_grupo.datasets
+  );
+}
+
+document.addEventListener('orion:period-change', (e) => {
+  loadInsights(e.detail);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadInsights({ days: 30 });
+});
+</script>
+{% endblock %}

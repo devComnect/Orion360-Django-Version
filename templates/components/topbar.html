@@ -1,0 +1,7 @@
+<header class="topbar">
+  <button class="topbar-toggle" @click="sidebarOpen = !sidebarOpen">
+    <i data-lucide="menu" style="width:18px;height:18px;"></i>
+  </button>
+  <span class="topbar-title">{% block topbar_title %}{% endblock %}</span>
+  {% block topbar_actions %}{% endblock %}
+</header>

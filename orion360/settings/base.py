@@ -35,6 +35,7 @@ LOCAL_APPS = [
     'apps.eventos',
     'apps.operacao',
     'apps.tasks',
+    'apps.chamadas',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -47,6 +48,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.core.middleware.AuthRequiredMiddleware', 
 ]
 
 ROOT_URLCONF = 'orion360.urls'
@@ -101,8 +103,14 @@ DELGRANDE_BASE_URL = config('DELGRANDE_BASE_URL')
 DELGRANDE_USERNAME = config('DELGRANDE_USERNAME')
 DELGRANDE_PASSWORD = config('DELGRANDE_PASSWORD')
 
-DESKMANAGER_AUTHORIZATION = config('DESKMANAGER_AUTHORIZATION')
-DESKMANAGER_PUBLIC_KEY = config('DESKMANAGER_PUBLIC_KEY')
+DELGRANDE_CREDENTIALS = {
+    "username": config("DELGRANDE_USERNAME"),
+    "password": config("DELGRANDE_PASSWORD"),
+}
+DESKMANAGER_CREDENTIALS = {
+    "authorization": config("DESKMANAGER_AUTHORIZATION"),
+    "public_key": config("DESKMANAGER_PUBLIC_KEY"),
+}
 
 LOG_DIR = BASE_DIR / 'logs'
 LOG_DIR.mkdir(exist_ok=True)
@@ -131,3 +139,4 @@ LOGGING = {
         'level': 'INFO',
     },
 }
+

@@ -1,0 +1,38 @@
+{% load static %}
+{% load orion_tags %}
+<aside class="sidebar" :class="{ collapsed: !sidebarOpen }">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo">
+      <img src="{% static 'img/favicon.svg' %}" class="sidebar-logo-icon" width="24" height="24">
+    </div>
+      <span class="sidebar-logo-text">ORION 360º</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% for item in nav_items %}
+      {% if item.type == "section" %}
+        <div class="nav-section-label">{{ item.label }}</div>
+      {% else %}
+        <a href="{{ item.url }}"
+           class="nav-item {% if request.resolver_match.url_name == item.url_name %}active{% endif %}">
+          <span class="nav-icon">{% orion_icon item.icon size=16 %}</span>
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-badge" x-data="{ open: false }" @click="open = !open">
+      <div class="user-avatar">{{ request.user.get_initials }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="user-role">{{ request.user|user_role_label }}</div>
+      </div>
+    </div>
+    <a href="{% url 'logout' %}" class="nav-item" style="margin-top: 4px;">
+      <span class="nav-icon">{% orion_icon "log-out" size=16 %}</span>
+      <span class="nav-label">Sair</span>
+    </a>
+  </div>
+</aside>

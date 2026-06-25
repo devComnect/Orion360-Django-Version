@@ -1,0 +1,17 @@
+<div class="card okr-card">
+  <div class="okr-header">
+    <span class="okr-metric">{{ metric }}</span>
+    <span class="okr-status {{ status_class }}">{{ status }}</span>
+  </div>
+  <div class="okr-values">
+    <span class="okr-current">{{ current }}{{ unit }}</span>
+    <span class="okr-target">/ meta {{ target }}{{ unit }}</span>
+  </div>
+  <div class="okr-progress-track">
+    <div class="okr-progress-bar"
+         style="width: {{ progress }}%; background: {{ bar_color }};"></div>
+  </div>
+  {% if period %}
+    <span style="font-size: 11px; color: var(--text-muted);">{{ period }}</span>
+  {% endif %}
+</div>
