@@ -2,7 +2,7 @@ from django.http import JsonResponse
 
 
 class AuthRequiredMiddleware:
-    EXEMPT_PREFIXES = ('/api/auth/', '/admin/')
+    EXEMPT_PREFIXES = ('/api/auth/', '/admin/', '/api/insights/monitor/')
 
     def __init__(self, get_response):
         self.get_response = get_response

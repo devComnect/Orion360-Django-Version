@@ -3,10 +3,13 @@
     <i data-lucide="{{ icon|default:'bar-chart-2' }}" style="width:13px;height:13px;"></i>
     {{ title }}
     {% if subtitle %}
-      <span style="margin-left: auto; font-size: 11px; color: var(--text-muted); text-transform: none; letter-spacing: 0;">
+      <span style="font-size:11px;color:var(--text-muted);text-transform:none;letter-spacing:0;">
         {{ subtitle }}
       </span>
     {% endif %}
+    <button class="btn-icon" style="margin-left:auto;" onclick="expandChart('{{ chart_id }}', '{{ title }}')">
+      <i data-lucide="maximize-2" style="width:13px;height:13px;"></i>
+    </button>
   </div>
   <div class="chart-body">
     <canvas id="{{ chart_id }}"></canvas>

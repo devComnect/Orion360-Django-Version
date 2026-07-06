@@ -1,13 +1,16 @@
 from datetime import datetime, timedelta, date
+from django.utils import timezone as django_timezone
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate
 import numpy as np
-
+import re
 from apps.deskmanager.models import Chamado, PesquisaSatisfacao
 from apps.relatorios.models import RelatorioColaboradores
-from apps.operadores.models import PerformanceColaboradores
+from apps.operadores.models import PerformanceColaboradores, Operador
 from apps.eventos.models import EventosAtendentes
 from apps.chamadas.models import ChamadasDetalhes, RegistroChamadas
+from apps.operadores.models import DesempenhoAtendenteVyrtos
+from django.db.models.functions import TruncHour
 
 
 CSAT_MAP = {
@@ -398,3 +401,331 @@ def get_grupos() -> list:
         .values_list('nome_grupo', flat=True)
         .distinct()
     )
+
+
+def _hoje_range():
+    hoje = datetime.now().date()
+    return (
+        datetime.combine(hoje, datetime.min.time()),
+        datetime.combine(hoje, datetime.max.time()),
+    )
+
+HORAS_EXPEDIENTE = list(range(7, 23))  # 7h às 22h
+
+def monitor_media_historica() -> dict:
+    hoje = datetime.now().date()
+    inicio = datetime.combine(hoje - timedelta(days=90), datetime.min.time())
+    fim = datetime.combine(hoje - timedelta(days=1), datetime.max.time())
+    dias_periodo = 90
+
+    abertos_raw = (
+        Chamado.objects.filter(data_criacao__range=(inicio, fim), data_criacao__hour__in=HORAS_EXPEDIENTE)
+        .exclude(nome_status='Cancelado')
+        .annotate(hora=TruncHour('data_criacao'))
+        .values('hora').annotate(total=Count('id'))
+        .values_list('hora', 'total')
+    )
+    resolvidos_raw = (
+        Chamado.objects.filter(data_finalizacao__range=(inicio, fim), data_finalizacao__hour__in=HORAS_EXPEDIENTE, nome_status='Resolvido')
+        .annotate(hora=TruncHour('data_finalizacao'))
+        .values('hora').annotate(total=Count('id'))
+        .values_list('hora', 'total')
+    )
+
+    abertos_soma = {}
+    for h, total in abertos_raw:
+        hora = h.hour if hasattr(h, 'hour') else h
+        abertos_soma[hora] = abertos_soma.get(hora, 0) + total
+
+    resolvidos_soma = {}
+    for h, total in resolvidos_raw:
+        hora = h.hour if hasattr(h, 'hour') else h
+        resolvidos_soma[hora] = resolvidos_soma.get(hora, 0) + total
+
+    horas = list(range(24))
+    return {
+        'abertos_media': [round(abertos_soma.get(h, 0) / dias_periodo, 1) if h in HORAS_EXPEDIENTE else None for h in horas],
+        'resolvidos_media': [round(resolvidos_soma.get(h, 0) / dias_periodo, 1) if h in HORAS_EXPEDIENTE else None for h in horas],
+    }
+
+def monitor_abertos_resolvidos() -> dict:
+    inicio, fim = _hoje_range()
+    horas = list(range(24))
+
+    abertos = dict(
+        Chamado.objects.filter(data_criacao__range=(inicio, fim))
+        .exclude(nome_status='Cancelado')
+        .annotate(hora=TruncHour('data_criacao'))
+        .values('hora').annotate(total=Count('id'))
+        .values_list('hora', 'total')
+    )
+    resolvidos = dict(
+        Chamado.objects.filter(data_finalizacao__range=(inicio, fim), nome_status='Resolvido')
+        .annotate(hora=TruncHour('data_finalizacao'))
+        .values('hora').annotate(total=Count('id'))
+        .values_list('hora', 'total')
+    )
+
+    abertos_norm = {h.hour if hasattr(h, 'hour') else h: v for h, v in abertos.items()}
+    resolvidos_norm = {h.hour if hasattr(h, 'hour') else h: v for h, v in resolvidos.items()}
+
+    return {
+        'labels': [f'{h:02d}:00' for h in horas],
+        'abertos': [abertos_norm.get(h, 0) for h in horas],
+        'resolvidos': [resolvidos_norm.get(h, 0) for h in horas],
+        'resumo': {
+            'total_abertos': sum(abertos_norm.values()),
+            'total_resolvidos': sum(resolvidos_norm.values()),
+        },
+    }
+
+
+def monitor_abertos_por_status() -> dict:
+    STATUS_ABERTOS = ['Andamento', 'Aguardando Aprovação', 'Aguardando Terceiros', 'Aguardando Cliente']
+    STATUS_COLORS = {
+        'Andamento': '#facc15',
+        'Aguardando Aprovação': '#a78bfa',
+        'Aguardando Terceiros': '#60a5fa',
+        'Aguardando Cliente': '#34d399',
+    }
+
+    grupos = list(
+        Chamado.objects.filter(nome_status__in=STATUS_ABERTOS)
+        .exclude(nome_grupo__iregex=r'n1|n2|CSM')
+        .values_list('nome_grupo', flat=True)
+        .distinct().order_by('nome_grupo')
+    )
+
+    raw = (
+        Chamado.objects.filter(nome_status__in=STATUS_ABERTOS)
+        .exclude(nome_grupo__iregex=r'n1|n2|CSM')
+        .values('nome_grupo', 'nome_status')
+        .annotate(total=Count('id'))
+    )
+
+    agrupado = {g: {s: 0 for s in STATUS_ABERTOS} for g in grupos}
+    for r in raw:
+        if r['nome_grupo'] in agrupado:
+            agrupado[r['nome_grupo']][r['nome_status']] = r['total']
+
+    total_abertos = sum(
+        sum(s.values()) for s in agrupado.values()
+    )
+
+    return {
+        'labels': grupos,
+        'total': total_abertos,
+        'datasets': [
+            {
+                'label': status,
+                'data': [agrupado[g][status] for g in grupos],
+                'backgroundColor': STATUS_COLORS[status],
+            }
+            for status in STATUS_ABERTOS
+        ],
+    }
+
+
+def monitor_tickets_canal() -> dict:
+    inicio, fim = _hoje_range()
+    horas = list(range(24))
+
+    TIPOS = {
+        '000101': 'Portal Comnect', '000071': 'Interno', '000003': 'E-mail',
+        '000004': 'Telefone', '000001': 'Portal Solicitante', '000060': 'WhatsApp',
+    }
+    CORES = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+
+    raw = (
+        Chamado.objects.filter(cod_solicitacao__in=TIPOS, data_criacao__range=(inicio, fim))
+        .exclude(nome_status='Cancelado')
+        .annotate(hora=TruncHour('data_criacao'))
+        .values('cod_solicitacao', 'hora')
+        .annotate(total=Count('id'))
+    )
+
+    agrupado = {cod: {} for cod in TIPOS}
+    for r in raw:
+        h = r['hora'].hour if hasattr(r['hora'], 'hour') else r['hora']
+        agrupado[r['cod_solicitacao']][h] = r['total']
+
+    return {
+        'labels': [f'{h:02d}h' for h in horas],
+        'datasets': [
+            {
+                'label': TIPOS[cod],
+                'data': [agrupado[cod].get(h, 0) for h in horas],
+                'backgroundColor': CORES[i],
+                'borderColor': CORES[i],
+            }
+            for i, cod in enumerate(TIPOS)
+        ],
+    }
+
+
+def _sla_distribuicao_andamento(filtro_grupo_q) -> dict:
+    chamados = Chamado.objects.filter(filtro_grupo_q).exclude(
+        nome_status__in=['Resolvido', 'Cancelado']
+    ).exclude(nome_prioridade__in=['5 - Planejada', '4 - Baixa'])
+
+    result = {'sla1': {}, 'sla2': {}, 'total': chamados.count()}
+    for key in ('expirado', 'urgente', 'atencao', 'normal'):
+        result['sla1'][key] = 0
+        result['sla2'][key] = 0
+
+    for c in chamados.values('cod_chamado', 'status_sla_atendimento', 'status_sla_resolucao'):
+        for sla_key, field in (('sla1', 'status_sla_atendimento'), ('sla2', 'status_sla_resolucao')):
+            val = (c[field] or '').strip()
+            if val.startswith('Expirado'):
+                result[sla_key]['expirado'] += 1
+            elif val == 'Urgente':
+                result[sla_key]['urgente'] += 1
+            elif val == 'Atenção':
+                result[sla_key]['atencao'] += 1
+            elif val == 'Normal':
+                result[sla_key]['normal'] += 1
+
+    return result
+
+
+def monitor_sla_suporte() -> dict:
+    from django.db.models import Q
+    operadores_suporte = Operador.objects.filter(fila=1, ativo=True).values_list('nome', flat=True)
+    return _sla_distribuicao_andamento(Q(operador__in=list(operadores_suporte)))
+
+
+def monitor_sla_grupos() -> dict:
+    from django.db.models import Q
+    return _sla_distribuicao_andamento(
+        Q(nome_grupo__icontains='DEV') |
+        Q(nome_grupo__icontains='INFOSEC') |
+        Q(nome_grupo__icontains='NOC')
+    )
+
+def monitor_fila_comnect() -> dict:
+    hoje = datetime.now().date()
+    completadas = ChamadasDetalhes.objects.filter(
+        is_atendida=True,
+        data=hoje,
+        tempo_atendimento__gte=timedelta(seconds=15),
+    ).count()
+    perdidas = EventosAtendentes.objects.filter(
+        evento='Chamada Não Atendida',
+        data=hoje,
+    ).count()
+    return {'completadas': completadas, 'perdidas': perdidas}
+
+
+def monitor_fila_vyrtos() -> dict:
+    hoje = datetime.now().date()
+    completadas = DesempenhoAtendenteVyrtos.objects.filter(
+        data=hoje,
+    ).aggregate(total=Sum('ch_atendidas'))['total'] or 0
+    perdidas = DesempenhoAtendenteVyrtos.objects.filter(
+        data=hoje,
+    ).aggregate(total=Sum('ch_naoatendidas'))['total'] or 0
+    return {'completadas': completadas, 'perdidas': perdidas}
+
+def monitor_fila_suporte() -> dict:
+    comnect = monitor_fila_comnect()
+    vyrtos = monitor_fila_vyrtos()
+    return {
+        'completadas': comnect['completadas'] + vyrtos['completadas'],
+        'perdidas': comnect['perdidas'] + vyrtos['perdidas'],
+        'comnect': comnect,
+        'vyrtos': vyrtos,
+    }
+
+
+def monitor_ligacoes_operador_suporte() -> dict:
+    hoje = datetime.now().date()
+
+    comnect_raw = dict(
+        PerformanceColaboradores.objects.filter(data=hoje)
+        .values('name').annotate(total=Sum('ch_atendidas'))
+        .values_list('name', 'total')
+    )
+    vyrtos_raw = dict(
+        DesempenhoAtendenteVyrtos.objects.filter(data=hoje)
+        .values('name').annotate(total=Sum('ch_atendidas'))
+        .values_list('name', 'total')
+    )
+
+    operadores = sorted(set(comnect_raw) | set(vyrtos_raw))
+    totais = {op: comnect_raw.get(op, 0) + vyrtos_raw.get(op, 0) for op in operadores}
+    operadores.sort(key=lambda op: totais[op], reverse=True)
+
+    return {
+        'labels': operadores,
+        'comnect': [comnect_raw.get(op, 0) for op in operadores],
+        'vyrtos': [vyrtos_raw.get(op, 0) for op in operadores],
+    }
+
+def _parse_sla_restante(valor: str):
+    if not valor:
+        return None
+    m = re.match(r'^(-?)(\d+):(\d{2}):(\d{2})$', valor.strip())
+    if not m:
+        return None
+    sinal, h, mi, s = m.groups()
+    delta = timedelta(hours=int(h), minutes=int(mi), seconds=int(s))
+    return -delta if sinal == '-' else delta
+
+
+def _formatar_idade(delta: timedelta) -> str:
+    total_min = int(delta.total_seconds() // 60)
+    dias, resto = divmod(total_min, 1440)
+    horas, minutos = divmod(resto, 60)
+    if dias > 0:
+        return f'{dias}d {horas}h {minutos}m'
+    if horas > 0:
+        return f'{horas}h {minutos}m'
+    return f'{minutos}m'
+
+
+def monitor_chamados_expirados(limite_lista=8) -> dict:
+    agora = django_timezone.now()
+    operadores_suporte = Operador.objects.filter(fila=1, ativo=True).values_list('nome', flat=True)
+
+    chamados = (
+        Chamado.objects.exclude(nome_status__in=['Resolvido', 'Cancelado'])
+        .filter(status_sla_resolucao__startswith='Expirado')
+        .filter(operador__in=list(operadores_suporte))
+        .order_by('data_criacao')
+        .values('cod_chamado', 'data_criacao')
+    )
+
+    lista_completa = [
+        {'cod_chamado': c['cod_chamado'], 'idade': _formatar_idade(agora - c['data_criacao'])}
+        for c in chamados
+    ]
+
+    return {
+        'total': len(lista_completa),
+        'lista': lista_completa[:limite_lista],
+    }
+
+def monitor_primeira_resposta() -> dict:
+    operadores_suporte = Operador.objects.filter(fila=1, ativo=True).values_list('nome', flat=True)
+
+    status_list = (
+        Chamado.objects.exclude(nome_status__in=['Resolvido', 'Cancelado'])
+        .filter(operador__in=list(operadores_suporte))
+        .values_list('status_sla_atendimento', flat=True)
+    )
+
+    contagem = {'aceitavel': 0, 'ruim': 0, 'pessimo': 0}
+    for status in status_list:
+        status = (status or '').strip()
+        if status == 'Normal':
+            contagem['aceitavel'] += 1
+        elif status == 'Atenção':
+            contagem['ruim'] += 1
+        elif status == 'Urgente' or status.startswith('Expirado'):
+            contagem['pessimo'] += 1
+
+    total = sum(contagem.values())
+    label = max(contagem, key=contagem.get) if total else 'sem_dados'
+
+    return {'label': label, 'contagem': contagem, 'total': total}
+

@@ -5,7 +5,13 @@
 <div class="app-shell" x-data="{ sidebarOpen: true }">
   {% include "components/sidebar.html" %}
   <div class="main-content">
-    {% include "components/topbar.html" %}
+    <header class="topbar">
+      <button class="topbar-toggle" @click="sidebarOpen = !sidebarOpen">
+        <i data-lucide="menu" style="width:18px;height:18px;"></i>
+      </button>
+      <span class="topbar-title">{% block topbar_title %}{% endblock %}</span>
+      {% block topbar_actions %}{% endblock %}
+    </header>
     <main class="page-body">
       {% block page_content %}{% endblock %}
     </main>
@@ -14,8 +20,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-  lucide.createIcons();
-</script>
+<script>lucide.createIcons();</script>
 {% block page_js %}{% endblock %}
 {% endblock %}

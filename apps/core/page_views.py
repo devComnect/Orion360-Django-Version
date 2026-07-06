@@ -12,6 +12,7 @@ def get_nav_items(user):
             {"type": "link", "label": "Insights", "icon": "layout-dashboard", "url": "/insights/", "url_name": "insights"},
             {"type": "link", "label": "Operações", "icon": "briefcase", "url": "/operacoes/", "url_name": "operacoes"},
             {"type": "link", "label": "OKRs", "icon": "target", "url": "/okrs/", "url_name": "okrs"},
+            {"type": "link", "label": "Monitor", "icon": "tv", "url": "/monitor/", "url_name": "monitor"},
             {"type": "section", "label": "Sistema"},
             {"type": "link", "label": "Gerenciamento", "icon": "settings", "url": "/admin/", "url_name": "admin"},
         ]
@@ -79,10 +80,6 @@ class OperacoesView(BasePageView):
     template_name = "pages/operacoes.html"
 
 
-class OkrsView(BasePageView):
-    template_name = "pages/okrs.html"
-
-
 class AgentePainelView(BasePageView):
     template_name = "pages/agente/painel.html"
 
@@ -95,3 +92,54 @@ class AgentePainelView(BasePageView):
 class MonitorView(View):
     def get(self, request):
         return render(request, "pages/monitor.html", {})
+    
+
+class OkrsView(BasePageView):
+    template_name = "pages/okrs.html"
+
+    def get_context(self, request, **kwargs):
+        ctx = super().get_context(request)
+        ctx['kpi_reabertos'] = [
+            {'label': 'Total Reabertos', 'value': '--', 'data_kpi': 'reab-total'},
+            {'label': 'Total Chamados',  'value': '--', 'data_kpi': 'reab-chamados'},
+            {'label': '% Reabertura',    'value': '--', 'data_kpi': 'reab-pct'},
+        ]
+        ctx['kpi_fcr'] = [
+            {'label': 'FCR Resolvidos', 'value': '--', 'data_kpi': 'fcr-total'},
+            {'label': 'Total Chamados', 'value': '--', 'data_kpi': 'fcr-chamados'},
+            {'label': '% FCR',          'value': '--', 'data_kpi': 'fcr-pct'},
+        ]
+        ctx['kpi_tempo'] = [
+            {'label': 'TMA',      'value': '--', 'data_kpi': 'tma'},
+            {'label': 'TMS',      'value': '--', 'data_kpi': 'tms'},
+            {'label': 'Chamados', 'value': '--', 'data_kpi': 'tma-chamados'},
+        ]
+        ctx['kpi_sla'] = [
+            {'label': 'SLA Atend. OK', 'value': '--', 'data_kpi': 'sla-atend-ok'},
+            {'label': 'SLA Resol. OK', 'value': '--', 'data_kpi': 'sla-resol-ok'},
+            {'label': 'Total',         'value': '--', 'data_kpi': 'sla-total'},
+        ]
+        ctx['kpi_csat'] = [
+            {'label': 'CSAT',          'value': '--', 'data_kpi': 'csat-pct'},
+            {'label': 'Satisfatórias', 'value': '--', 'data_kpi': 'csat-sat'},
+            {'label': 'Respostas',     'value': '--', 'data_kpi': 'csat-total'},
+        ]
+        ctx['metas_fields'] = [
+            ('reabertos',             '% Reabertura Meta',   'ex: 5.0'),
+            ('fcr',                   '% FCR Meta',          'ex: 80.0'),
+            ('tma',                   'TMA Meta (min)',       'ex: 15'),
+            ('tms',                   'TMS Meta (min)',       'ex: 30'),
+            ('tmin',                  'T. Mínimo (min)',      'ex: 2'),
+            ('tmax',                  'T. Máximo (min)',      'ex: 60'),
+            ('sla_atendimento_prazo', 'SLA Atendimento (%)', 'ex: 95.0'),
+            ('sla_resolucao_prazo',   'SLA Resolução (%)',   'ex: 90.0'),
+            ('csat',                  'CSAT Meta (%)',        'ex: 85.0'),
+        ]
+        ctx['chart_tabs'] = [
+            ('tab-sla',  'SLA'),
+            ('tab-fcr',  'FCR'),
+            ('tab-tma',  'TMA / TMS'),
+            ('tab-csat', 'CSAT'),
+            ('tab-reab', 'Reabertura'),
+        ]
+        return ctx

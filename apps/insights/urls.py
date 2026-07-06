@@ -23,4 +23,6 @@ urlpatterns = [
     path('operadores/', views.GetOperadoresView.as_view()),
     path('grupos/', views.GetGruposView.as_view()),
     path('data/', views.InsightsDataView.as_view()),
+    #monitor
+    path('monitor/', views.MonitorDataView.as_view()),
 ]
