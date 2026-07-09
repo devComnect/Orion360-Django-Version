@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  {% load static %}
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monitor — Orion</title>
@@ -14,7 +16,7 @@
       --surface:   #111118;
       --border:    rgba(255,255,255,0.07);
       --text:      #e8e8f0;
-      --muted:     #6b6b80;
+      --muted:     #8888a0;
       --accent:    #7c6aff;
       --success:   #22c55e;
       --danger:    #ef4444;
@@ -26,8 +28,9 @@
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', system-ui, sans-serif;
-      font-size: 13px;
-      min-height: 100vh;
+      font-size: 16px;
+      height: 100vh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -36,7 +39,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 24px;
+      padding: 16px 32px;
       border-bottom: 1px solid var(--border);
       background: var(--surface);
       flex-shrink: 0;
@@ -45,11 +48,10 @@
     .header-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 22px;
       letter-spacing: 0.04em;
-      color: var(--text);
     }
 
     .header-brand span { color: var(--accent); }
@@ -57,21 +59,23 @@
     .header-meta {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 30px;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 16px;
+      font-weight: 600;
     }
 
     .live-badge {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       color: var(--success);
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 0.05em;
     }
 
     .live-dot {
-      width: 7px; height: 7px;
+      width: 10px; height: 10px;
       border-radius: 50%;
       background: var(--success);
       animation: pulse 2s infinite;
@@ -84,79 +88,74 @@
 
     main {
       flex: 1;
-      padding: 16px 20px;
+      padding: 20px 24px;
       display: grid;
       grid-template-columns: repeat(12, 1fr);
-      gap: 16px;
-      align-content: start;
+      grid-template-rows: 1fr 1.2fr 1fr;
+      gap: 20px;
+      overflow: hidden;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
+      height: 100%;
+      min-height: 0;
     }
 
     .card-header {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 15px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
+      flex-shrink: 0;
     }
 
-    .card-header i { opacity: 0.7; }
+    .card-header i { opacity: 0.8; }
 
     .chart-wrap {
       position: relative;
       flex: 1;
       min-height: 0;
+      width: 100%;
     }
 
-    .col-3  { grid-column: span 3; }
-    .col-4  { grid-column: span 4; }
-    .col-6  { grid-column: span 6; }
-    .col-9  { grid-column: span 9; }
-    .col-12 { grid-column: span 12; }
-
-    .section-title {
-      grid-column: span 12;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--accent);
-      margin-top: 8px;
-      margin-bottom: -4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-8 { grid-column: span 8; }
 
     .sla-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 16px;
       flex: 1;
+      align-content: center;
     }
 
     .sla-item {
-      background: rgba(255,255,255,0.03);
-      border-radius: 8px;
-      padding: 12px 16px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 10px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 6px;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.03);
     }
 
     .sla-label {
-      font-size: 10px;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -164,8 +163,8 @@
 
     .sla-row {
       display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .sla-badge {
@@ -176,12 +175,12 @@
     }
 
     .sla-badge .val {
-      font-size: 24px;
-      font-weight: 700;
+      font-size: 36px;
+      font-weight: 800;
       line-height: 1;
     }
 
-    .sla-badge .lbl { color: var(--muted); font-size: 10px; }
+    .sla-badge .lbl { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
 
     .c-normal  { color: var(--success); }
     .c-atencao { color: var(--warning); }
@@ -190,7 +189,7 @@
 
     .fila-grid {
       display: flex;
-      gap: 24px;
+      gap: 40px;
       justify-content: center;
       align-items: center;
       flex: 1;
@@ -200,31 +199,77 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .fila-stat .val {
-      font-size: 54px;
+      font-size: 80px;
       font-weight: 800;
       line-height: 1;
     }
 
     .fila-stat .lbl {
-      font-size: 12px;
+      font-size: 16px;
+      font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
 
     .fila-divider {
-      width: 1px;
-      height: 70px;
+      width: 2px;
+      height: 90px;
       background: var(--border);
     }
 
     .card-critico {
-        border-color: var(--danger);
-        animation: pulse-bg 3s infinite;
+      border-color: var(--danger);
+      animation: pulse-bg 2s infinite;
+    }
+
+    .borda-aceitavel { animation: pulse-bg-success 2s infinite; }
+    .borda-ruim { animation: pulse-bg-warning 2s infinite; }
+    .borda-pessimo { animation: pulse-bg-danger 2s infinite; }
+
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 480px;
+      max-height: 70vh;
+      display: flex; flex-direction: column;
+      padding: 16px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 600; margin-bottom: 12px;
+    }
+    .modal-table { width: 100%; border-collapse: collapse; overflow-y: auto; display: block; max-height: 55vh; }
+    .modal-table th { text-align: left; color: var(--muted); font-size: 11px; padding: 6px 4px; position: sticky; top: 0; background: var(--surface); }
+    .modal-table td { padding: 6px 4px; font-size: 12px; border-top: 1px solid var(--border); }
+
+    @keyframes pulse-bg-success {
+      0%, 100% { box-shadow: inset 0 0 10px rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.8); }
+      50% { box-shadow: inset 0 0 30px rgba(34, 197, 94, 0.3); border-color: var(--success); }
+    }
+    @keyframes pulse-bg-warning {
+      0%, 100% { box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.8); }
+      50% { box-shadow: inset 0 0 30px rgba(245, 158, 11, 0.3); border-color: var(--warning); }
+    }
+    @keyframes pulse-bg-danger {
+      0%, 100% { box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.8); }
+      50% { box-shadow: inset 0 0 30px rgba(239, 68, 68, 0.3); border-color: var(--danger); }
+    }
+
+    @keyframes pulse-bg {
+      0%, 100% { box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.8); }
+      50% { box-shadow: inset 0 0 30px rgba(239, 68, 68, 0.3); border-color: var(--danger); }
     }
 
   </style>
@@ -233,8 +278,8 @@
 
 <header>
   <div class="header-brand">
-    <i data-lucide="monitor" style="color:var(--accent)"></i>
-    ORION <span>360</span> &mdash; Monitor de Suporte
+    <i data-lucide="monitor" style="color:var(--accent); width:28px; height:28px;"></i>
+    ORION <span>360</span> &mdash; Monitoramento do Suporte
   </div>
   <div class="header-meta">
     <div class="live-badge">
@@ -248,9 +293,9 @@
 
 <main>
 
-  <div class="card col-6" style="min-height:180px;">
+  <div class="card col-4">
     <div class="card-header">
-      <i data-lucide="shield" size="14"></i>
+      <i data-lucide="shield" size="18"></i>
       SLA CHAMADOS — Suporte Comnect
     </div>
     <div class="sla-grid">
@@ -275,59 +320,32 @@
     </div>
   </div>
 
-  <div class="card col-6" style="min-height:180px;">
+  <div class="card col-4" id="card-alertas">
     <div class="card-header">
-      <i data-lucide="shield-check" size="14"></i>
-      SLA CHAMADOS — DEV / INFOSEC / NOC
-    </div>
-    <div class="sla-grid">
-      <div class="sla-item">
-        <div class="sla-label">Atendimento (SLA1)</div>
-        <div class="sla-row">
-          <div class="sla-badge"><span class="val c-normal" id="sla-g-atend-normal">--</span><span class="lbl">Normal</span></div>
-          <div class="sla-badge"><span class="val c-atencao" id="sla-g-atend-atencao">--</span><span class="lbl">Atenção</span></div>
-          <div class="sla-badge"><span class="val c-urgente" id="sla-g-atend-urgente">--</span><span class="lbl">Urgente</span></div>
-          <div class="sla-badge"><span class="val c-exp" id="sla-g-atend-exp">--</span><span class="lbl">Expirado</span></div>
-        </div>
-      </div>
-      <div class="sla-item">
-        <div class="sla-label">Resolução (SLA2)</div>
-        <div class="sla-row">
-          <div class="sla-badge"><span class="val c-normal" id="sla-g-resol-normal">--</span><span class="lbl">Normal</span></div>
-          <div class="sla-badge"><span class="val c-atencao" id="sla-g-resol-atencao">--</span><span class="lbl">Atenção</span></div>
-          <div class="sla-badge"><span class="val c-urgente" id="sla-g-resol-urgente">--</span><span class="lbl">Urgente</span></div>
-          <div class="sla-badge"><span class="val c-exp" id="sla-g-resol-exp">--</span><span class="lbl">Expirado</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card col-6" id="card-alertas" style="min-height:180px;">
-    <div class="card-header">
-        <i data-lucide="alert-triangle" size="14"></i>
+        <i data-lucide="alert-triangle" size="18"></i>
         Tempo de Resolução Expirado (SUPORTE)
     </div>
-    <div style="display:flex; gap:20px; flex:1; min-height:0; align-items:center;">
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:90px;">
-        <span class="val" id="expirados-total" style="font-size:54px; font-weight:800; line-height:1;">--</span>
-        <span class="lbl" style="font-size:11px; color:var(--muted); text-transform:uppercase;">chamados</span>
+    <div style="display:flex; gap:30px; flex:1; min-height:0; align-items:center;">
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:120px;">
+          <span class="val" id="expirados-total" style="font-size:80px; font-weight:800; line-height:1;">--</span>
+          <span class="lbl" style="font-size:14px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-top:4px;">chamados</span>
         </div>
-        <div id="expirados-lista" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; font-size:12px; max-height:100%;"></div>
+        <div id="expirados-lista" style="flex:1; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:12px; font-size:24px; font-weight:600; max-height:100%;"></div>
     </div>
   </div>
 
-  <div class="card col-6" id="card-primeira-resposta" style="min-height:180px; justify-content:center; align-items:center;">
-      <div class="card-header" style="align-self:flex-start;">
-          <i data-lucide="timer" size="14"></i>
+  <div class="card col-4" id="card-primeira-resposta" style="justify-content:center; align-items:center; border-width:2px;">
+      <div class="card-header" style="align-self:flex-start; margin-bottom:auto;">
+          <i data-lucide="timer" size="18"></i>
           Primeira Resposta ao Cliente
       </div>
-      <span id="resposta-label" style="font-size:42px; font-weight:800;">--</span>
-      <span id="resposta-detalhe" style="font-size:13px; color:var(--muted); margin-top:8px;"></span>
+      <span id="resposta-label" style="font-size:60px; font-weight:800; letter-spacing:0.02em;">--</span>
+      <span id="resposta-detalhe" style="font-size:22px; font-weight:500; color:var(--muted); margin-top:12px; margin-bottom:auto;"></span>
   </div>
 
-  <div class="card col-4" style="min-height:260px;">
+  <div class="card col-4">
     <div class="card-header">
-      <i data-lucide="trending-up" size="14"></i>
+      <i data-lucide="trending-up" size="18"></i>
       Abertos vs Resolvidos (hoje)
     </div>
     <div class="chart-wrap">
@@ -335,20 +353,20 @@
     </div>
   </div>
 
-  <div class="card col-4" style="min-height:260px;">
+  <div class="card col-4">
     <div class="card-header">
-      <i data-lucide="layers" size="14"></i>
+      <i data-lucide="layers" size="18"></i>
       Abertos por Status / Grupo
-      <span id="total-abertos-badge" style="margin-left:auto;color:var(--text);font-size:12px;"></span>
+      <span id="total-abertos-badge" style="margin-left:auto;color:var(--text);font-size:14px; font-weight:700;"></span>
     </div>
     <div class="chart-wrap">
       <canvas id="chart-abertos-status"></canvas>
     </div>
   </div>
 
-  <div class="card col-4" style="min-height:260px;">
+  <div class="card col-4">
     <div class="card-header">
-      <i data-lucide="git-branch" size="14"></i>
+      <i data-lucide="git-branch" size="18"></i>
       Tickets Abertos por Canal (hoje)
     </div>
     <div class="chart-wrap">
@@ -356,9 +374,9 @@
     </div>
   </div>
 
-  <div class="card col-6" style="min-height:180px;">
+  <div class="card col-4">
     <div class="card-header">
-      <i data-lucide="phone-incoming" size="14"></i>
+      <i data-lucide="phone-incoming" size="18"></i>
       Fila TEL. — Suporte (hoje)
     </div>
     <div class="fila-grid">
@@ -371,16 +389,21 @@
         <span class="val c-exp" id="fila-sup-perdidas">--</span>
         <span class="lbl">Perdidas</span>
       </div>
+      <div class="fila-divider"></div>
+      <div class="fila-stat">
+        <span class="val" id="fila-sup-efetuadas" style="color:var(--accent);">--</span>
+        <span class="lbl">Efetuadas</span>
+      </div>
     </div>
-    <div style="display:flex; justify-content:center; gap:12px; font-size:10px; color:var(--muted);">
-      <span><span style="color:#7c6aff;">●</span> Comnect</span>
-      <span><span style="color:#60a5fa;">●</span> Vyrtos</span>
+    <div style="display:flex; justify-content:center; gap:20px; font-size:14px; font-weight:600; color:var(--muted); margin-top:10px;">
+      <span style="display:flex; align-items:center; gap:6px;"><span style="color:#7c6aff; font-size:18px;">●</span> Comnect</span>
+      <span style="display:flex; align-items:center; gap:6px;"><span style="color:#60a5fa; font-size:18px;">●</span> Vyrtos</span>
     </div>
   </div>
 
-  <div class="card col-6" style="min-height:200px;">
+  <div class="card col-8">
     <div class="card-header">
-      <i data-lucide="phone-call" size="14"></i>
+      <i data-lucide="phone-call" size="18"></i>
       Ligações Atendidas por Operador — Suporte (hoje)
     </div>
     <div class="chart-wrap">
@@ -388,24 +411,56 @@
     </div>
   </div>
 
-</main>
+<!-- MODAIS -->
+<div id="modal-primeira-resposta" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Chamados — Primeira Resposta ao Cliente</span>
+      <span id="modal-fechar" style="cursor:pointer; display:inline-flex;">
+        <i data-lucide="x"></i>
+      </span>
+    </div>
+    <table class="modal-table">
+      <thead>
+        <tr><th>Chamado</th><th>Operador</th><th>Status</th></tr>
+      </thead>
+      <tbody id="modal-lista-corpo"></tbody>
+    </table>
+  </div>
+</div>
 
+</main>
 <script>
 const REFRESH_INTERVAL = 60;
-const GRID_COLOR = 'rgba(255,255,255,0.04)';
-const FONT = { family: 'Inter', size: 11 };
+const GRID_COLOR = 'rgba(255,255,255,0.06)';
+const FONT = { family: 'Inter', size: 14 };
 
-Chart.defaults.color = '#9090a8';
+Chart.defaults.color = '#8888a0';
 Chart.defaults.font.family = FONT.family;
 Chart.defaults.font.size = FONT.size;
+Chart.defaults.font.weight = 500;
+
+const CORES_STATUS_MODAL = { aceitavel: 'var(--success)', ruim: 'var(--warning)', pessimo: 'var(--danger)' };
+
+document.getElementById('card-primeira-resposta').addEventListener('click', () => {
+  document.getElementById('modal-primeira-resposta').style.display = 'flex';
+});
+document.getElementById('modal-fechar').addEventListener('click', () => {
+  document.getElementById('modal-primeira-resposta').style.display = 'none';
+});
+document.getElementById('modal-primeira-resposta').addEventListener('click', (e) => {
+  if (e.target.id === 'modal-primeira-resposta') {
+    e.currentTarget.style.display = 'none';
+  }
+});
 
 const scaleDefaults = {
   grid: { color: GRID_COLOR, drawBorder: false },
-  ticks: { maxTicksLimit: 8 },
+  ticks: { maxTicksLimit: 7 },
 };
 
 const LABELS_RESPOSTA = {
-  aceitavel: { texto: 'ACEITÁVEL', cor: 'var(--success)' },
+  aceitavel: { texto: 'BOM', cor: 'var(--success)' },
   ruim:      { texto: 'RUIM', cor: 'var(--warning)' },
   pessimo:   { texto: 'PÉSSIMO', cor: 'var(--danger)' },
   sem_dados: { texto: 'SEM DADOS', cor: 'var(--muted)' },
@@ -428,7 +483,7 @@ function makeLine(id, labels, datasets) {
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { labels: { boxWidth: 8, padding: 12 } } },
+      plugins: { legend: { labels: { boxWidth: 10, padding: 16, font: { size: 13 } } } },
       scales: {
         x: { ...scaleDefaults },
         y: { ...scaleDefaults, beginAtZero: true },
@@ -447,7 +502,7 @@ function makeBar(id, labels, datasets, opts = {}) {
       responsive: true,
       maintainAspectRatio: false,
       indexAxis: opts.horizontal ? 'y' : 'x',
-      plugins: { legend: { labels: { boxWidth: 8, padding: 12 } } },
+      plugins: { legend: { labels: { boxWidth: 10, padding: 16, font: { size: 13 } } } },
       scales: {
         x: { ...scaleDefaults, stacked: opts.stacked || false },
         y: { ...scaleDefaults, stacked: opts.stacked || false, beginAtZero: true },
@@ -469,10 +524,10 @@ function renderAll(data) {
   const ar = data.abertos_resolvidos;
   const mh = data.media_historica;
   charts.abertosResolvidos = makeLine('chart-abertos-resolvidos', ar.labels, [
-    { label: 'Abertos',   data: ar.abertos,   borderColor: '#f472b6', backgroundColor: 'rgba(244,114,182,0.08)', tension: 0.3, pointRadius: 2, fill: true },
-    { label: 'Resolvidos', data: ar.resolvidos, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.08)',   tension: 0.3, pointRadius: 2, fill: true },
-    { label: 'Média Abertos (90d)', data: mh.abertos_media, borderColor: '#f472b6', borderDash: [5,5], borderWidth: 1, pointRadius: 0, fill: false },
-    { label: 'Média Resolvidos (90d)', data: mh.resolvidos_media, borderColor: '#22c55e', borderDash: [5,5], borderWidth: 1, pointRadius: 0, fill: false },
+    { label: 'Abertos',   data: ar.abertos,   borderColor: '#f472b6', backgroundColor: 'rgba(244,114,182,0.1)', tension: 0.3, pointRadius: 3, fill: true },
+    { label: 'Resolvidos', data: ar.resolvidos, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.1)',   tension: 0.3, pointRadius: 3, fill: true },
+    { label: 'Média Abertos', data: mh.abertos_media, borderColor: '#f472b6', borderDash: [5,5], borderWidth: 2, pointRadius: 0, fill: false },
+    { label: 'Média Resolvidos', data: mh.resolvidos_media, borderColor: '#22c55e', borderDash: [5,5], borderWidth: 2, pointRadius: 0, fill: false },
   ]);
 
   const as = data.abertos_status;
@@ -483,37 +538,51 @@ function renderAll(data) {
 
   setSla('sla-s-atend', data.sla_suporte.sla1);
   setSla('sla-s-resol', data.sla_suporte.sla2);
-  setSla('sla-g-atend', data.sla_grupos.sla1);
-  setSla('sla-g-resol', data.sla_grupos.sla2);
 
   const exp = data.chamados_expirados;
   document.getElementById('expirados-total').textContent = exp.total;
   document.getElementById('expirados-total').style.color = exp.total > 0 ? 'var(--danger)' : 'var(--success)';
   document.getElementById('card-alertas').classList.toggle('card-critico', exp.total > 0);
-  document.getElementById('expirados-lista').innerHTML = exp.lista.map(c => `
-    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:2px;">
+
+  const maxItensExibicao = 4;
+  const listaHtml = exp.lista.slice(0, maxItensExibicao).map(c => `
+    <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:6px;">
       <span style="color:var(--text);">#${c.cod_chamado}</span>
       <span style="color:var(--danger);">${c.idade}</span>
     </div>
   `).join('');
 
+  document.getElementById('expirados-lista').innerHTML = listaHtml + (exp.lista.length > maxItensExibicao ? `<div style="text-align:center; font-size:14px; color:var(--muted); margin-top:4px;">+ ${exp.lista.length - maxItensExibicao} chamados...</div>` : '');
+
   const pr = data.primeira_resposta;
   const info = LABELS_RESPOSTA[pr.label];
   const elLabel = document.getElementById('resposta-label');
+
+  const cardResposta = document.getElementById('card-primeira-resposta');
+  cardResposta.classList.remove('borda-aceitavel', 'borda-ruim', 'borda-pessimo');
+  cardResposta.classList.add(`borda-${pr.label}`);
   elLabel.textContent = info.texto;
   elLabel.style.color = info.cor;
   document.getElementById('resposta-detalhe').textContent =
     `${pr.contagem.aceitavel} bom · ${pr.contagem.ruim} ruim · ${pr.contagem.pessimo} péssimo`;
-  document.getElementById('card-primeira-resposta').classList.toggle('card-critico', pr.label === 'pessimo');
+
+  document.getElementById('modal-lista-corpo').innerHTML = pr.lista.map(c => `
+    <tr>
+      <td>${c.cod_chamado}</td>
+      <td>${c.operador ?? '-'}</td>
+      <td style="color:${CORES_STATUS_MODAL[c.bucket]}">${c.status}</td>
+    </tr>
+  `).join('');
 
   const fs = data.fila_suporte;
   document.getElementById('fila-sup-completadas').textContent = fs.completadas;
   document.getElementById('fila-sup-perdidas').textContent = fs.perdidas;
+  document.getElementById('fila-sup-efetuadas').textContent = data.ligacoes_efetuadas.total;
 
   const ls = data.ligacoes_suporte;
   charts.ligSuporte = makeBar('chart-lig-suporte', ls.labels, [
-    { label: 'Comnect', data: ls.comnect, backgroundColor: '#7c6aff' },
-    { label: 'Vyrtos', data: ls.vyrtos, backgroundColor: '#60a5fa' },
+    { label: 'Comnect', data: ls.comnect, backgroundColor: '#7c6aff', borderRadius: 4 },
+    { label: 'Vyrtos', data: ls.vyrtos, backgroundColor: '#60a5fa', borderRadius: 4 },
   ], { stacked: true });
 
   document.getElementById('last-update').textContent =
@@ -545,5 +614,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadMonitor();
 });
 </script>
+
 </body>
 </html>

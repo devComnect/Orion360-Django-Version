@@ -489,42 +489,36 @@ def monitor_abertos_por_status() -> dict:
         'Aguardando Cliente': '#34d399',
     }
 
-    grupos = list(
-        Chamado.objects.filter(nome_status__in=STATUS_ABERTOS)
-        .exclude(nome_grupo__iregex=r'n1|n2|CSM')
-        .values_list('nome_grupo', flat=True)
-        .distinct().order_by('nome_grupo')
-    )
+    operadores_suporte = list(Operador.objects.filter(fila=1, ativo=True).values_list('nome', flat=True))
 
     raw = (
-        Chamado.objects.filter(nome_status__in=STATUS_ABERTOS)
-        .exclude(nome_grupo__iregex=r'n1|n2|CSM')
-        .values('nome_grupo', 'nome_status')
+        Chamado.objects.filter(nome_status__in=STATUS_ABERTOS, operador__in=operadores_suporte)
+        .values('operador', 'nome_status')
         .annotate(total=Count('id'))
     )
 
-    agrupado = {g: {s: 0 for s in STATUS_ABERTOS} for g in grupos}
+    agrupado = {op: {s: 0 for s in STATUS_ABERTOS} for op in operadores_suporte}
     for r in raw:
-        if r['nome_grupo'] in agrupado:
-            agrupado[r['nome_grupo']][r['nome_status']] = r['total']
+        if r['operador'] in agrupado:
+            agrupado[r['operador']][r['nome_status']] = r['total']
 
-    total_abertos = sum(
-        sum(s.values()) for s in agrupado.values()
-    )
+    operadores_com_dados = [op for op in operadores_suporte if sum(agrupado[op].values()) > 0]
+    operadores_com_dados.sort(key=lambda op: sum(agrupado[op].values()), reverse=True)
+
+    total_abertos = sum(sum(s.values()) for s in agrupado.values())
 
     return {
-        'labels': grupos,
+        'labels': operadores_com_dados,
         'total': total_abertos,
         'datasets': [
             {
                 'label': status,
-                'data': [agrupado[g][status] for g in grupos],
+                'data': [agrupado[op][status] for op in operadores_com_dados],
                 'backgroundColor': STATUS_COLORS[status],
             }
             for status in STATUS_ABERTOS
         ],
     }
-
 
 def monitor_tickets_canal() -> dict:
     inicio, fim = _hoje_range()
@@ -594,14 +588,6 @@ def monitor_sla_suporte() -> dict:
     return _sla_distribuicao_andamento(Q(operador__in=list(operadores_suporte)))
 
 
-def monitor_sla_grupos() -> dict:
-    from django.db.models import Q
-    return _sla_distribuicao_andamento(
-        Q(nome_grupo__icontains='DEV') |
-        Q(nome_grupo__icontains='INFOSEC') |
-        Q(nome_grupo__icontains='NOC')
-    )
-
 def monitor_fila_comnect() -> dict:
     hoje = datetime.now().date()
     completadas = ChamadasDetalhes.objects.filter(
@@ -661,6 +647,8 @@ def monitor_ligacoes_operador_suporte() -> dict:
         'vyrtos': [vyrtos_raw.get(op, 0) for op in operadores],
     }
 
+
+
 def _parse_sla_restante(valor: str):
     if not valor:
         return None
@@ -671,6 +659,19 @@ def _parse_sla_restante(valor: str):
     delta = timedelta(hours=int(h), minutes=int(mi), seconds=int(s))
     return -delta if sinal == '-' else delta
 
+
+def monitor_ligacoes_efetuadas() -> dict:
+    hoje = datetime.now().date()
+    registros = RegistroChamadas.objects.filter(
+        data_hora__date=hoje,
+        status='Atendida',
+    ).values_list('tempo_atendimento', flat=True)
+
+    total = sum(
+        1 for t in registros
+        if (d := _parse_sla_restante(t)) is not None and d >= timedelta(seconds=15)
+    )
+    return {'total': total}
 
 def _formatar_idade(delta: timedelta) -> str:
     total_min = int(delta.total_seconds() // 60)
@@ -705,27 +706,36 @@ def monitor_chamados_expirados(limite_lista=8) -> dict:
         'lista': lista_completa[:limite_lista],
     }
 
-def monitor_primeira_resposta() -> dict:
+def monitor_primeira_resposta(limite_lista=40) -> dict:
     operadores_suporte = Operador.objects.filter(fila=1, ativo=True).values_list('nome', flat=True)
 
-    status_list = (
+    chamados = (
         Chamado.objects.exclude(nome_status__in=['Resolvido', 'Cancelado'])
         .filter(operador__in=list(operadores_suporte))
-        .values_list('status_sla_atendimento', flat=True)
+        .values('cod_chamado', 'operador', 'status_sla_atendimento')
     )
 
     contagem = {'aceitavel': 0, 'ruim': 0, 'pessimo': 0}
-    for status in status_list:
-        status = (status or '').strip()
+    lista = []
+    PESO = {'pessimo': 0, 'ruim': 1, 'aceitavel': 2}
+
+    for c in chamados:
+        status = (c['status_sla_atendimento'] or '').strip()
         if status == 'Normal':
-            contagem['aceitavel'] += 1
+            bucket = 'aceitavel'
         elif status == 'Atenção':
-            contagem['ruim'] += 1
+            bucket = 'ruim'
         elif status == 'Urgente' or status.startswith('Expirado'):
-            contagem['pessimo'] += 1
+            bucket = 'pessimo'
+        else:
+            continue
+        contagem[bucket] += 1
+        lista.append({'cod_chamado': c['cod_chamado'], 'operador': c['operador'], 'status': status, 'bucket': bucket})
+
+    lista.sort(key=lambda x: PESO[x['bucket']])
 
     total = sum(contagem.values())
     label = max(contagem, key=contagem.get) if total else 'sem_dados'
 
-    return {'label': label, 'contagem': contagem, 'total': total}
+    return {'label': label, 'contagem': contagem, 'total': total, 'lista': lista[:limite_lista]}
 

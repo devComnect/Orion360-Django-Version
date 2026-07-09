@@ -396,7 +396,7 @@ class MonitorDataView(View):
     def get(self, request):
         from apps.insights.services import (
             monitor_abertos_resolvidos, monitor_abertos_por_status,
-            monitor_tickets_canal, monitor_sla_suporte, monitor_sla_grupos,
+            monitor_tickets_canal, monitor_sla_suporte, monitor_ligacoes_efetuadas,
             monitor_fila_suporte, monitor_ligacoes_operador_suporte,
             monitor_chamados_expirados, monitor_primeira_resposta, monitor_media_historica
         )
@@ -405,11 +405,11 @@ class MonitorDataView(View):
             'abertos_status': monitor_abertos_por_status(),
             'tickets_canal': monitor_tickets_canal(),
             'sla_suporte': monitor_sla_suporte(),
-            'sla_grupos': monitor_sla_grupos(),
             'fila_suporte': monitor_fila_suporte(),
             'ligacoes_suporte': monitor_ligacoes_operador_suporte(),
             'chamados_expirados': monitor_chamados_expirados(),
             'primeira_resposta': monitor_primeira_resposta(),
             'media_historica': monitor_media_historica(),
+            'ligacoes_efetuadas': monitor_ligacoes_efetuadas(),
 
         })
